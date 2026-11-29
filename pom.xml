@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.retromc</groupId>
+    <artifactId>evolutions-core</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+    <name>Evolutions-Core</name>
+    <description>Protocol code shared by the Beta Evolutions V2 client and ECC2</description>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+        </license>
+    </licenses>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Java 8: the client and ECC2's Poseidon V1 build both run on it -->
+        <maven.compiler.release>8</maven.compiler.release>
+    </properties>
+
+    <distributionManagement>
+        <repository>
+            <id>legacyminecraft-nexus</id>
+            <name>Maven Releases (Nexus)</name>
+            <url>https://repository.johnymuffin.com/repository/maven-releases/</url>
+        </repository>
+
+        <snapshotRepository>
+            <id>legacyminecraft-nexus</id>
+            <name>Maven Snapshots (Nexus)</name>
+            <url>https://repository.johnymuffin.com/repository/maven-snapshots/</url>
+        </snapshotRepository>
+    </distributionManagement>
+
+    <dependencies>
+        <!-- Provided: the client bundles its own Gson and Poseidon servers ship one.
+             2.9.0 is the oldest of those (Poseidon V1), so compile against it. -->
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.9.0</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.13.2</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-source-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>attach-sources</id>
+                        <goals>
+                            <goal>jar-no-fork</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
