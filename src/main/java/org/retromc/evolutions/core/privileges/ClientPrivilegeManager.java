@@ -9,12 +9,14 @@ import java.util.Map;
 public class ClientPrivilegeManager {
     private static final EnumSet<ClientPrivilege> SINGLEPLAYER_CHEAT_PRIVILEGES = EnumSet.of(
             ClientPrivilege.CHAT_COLOR,
+            ClientPrivilege.CHAT_COLOR_RAINBOW,
             ClientPrivilege.CLIPBOARDTP,
             ClientPrivilege.FLY,
             ClientPrivilege.FULLBRIGHT,
             ClientPrivilege.FREECAM,
             ClientPrivilege.PLAYER_COLLISIONS,
             ClientPrivilege.SIGN_COLOR,
+            ClientPrivilege.SIGN_COLOR_RAINBOW,
             ClientPrivilege.TRACERS,
             ClientPrivilege.VANISH,
             ClientPrivilege.WEATHER_CONTROL,

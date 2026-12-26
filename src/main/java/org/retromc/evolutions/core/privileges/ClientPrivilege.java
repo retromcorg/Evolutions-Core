@@ -19,6 +19,7 @@ public enum ClientPrivilege {
     GRIEF_ALERT_HANDLER("Grief Alert Handler", false, "Allows querying, teleporting, and updating grief alerts.", "evolutions.client.grief_alert_handler"),
     STAFF_TELEPORT("Staff Teleport", false, "Allows teleporting to any specific coordinates.", "evolutions.client.staff_teleport"),
     GLOBAL_STAFF_CHAT("Global Staff Chat", false, "Allows sending and receiving staff chat over Global Communications.", "evolutions.client.global_staff_chat"),
+    WORLD_DOWNLOAD("World Download", false, "Allows saving the server world the client loads to a singleplayer save.", "evolutions.client.world_download"),
 
     // Developer related privileges
     DEVELOPER("Developer", false, "Allows access to debug feature.", "evolutions.client.developer"),
@@ -27,7 +28,9 @@ public enum ClientPrivilege {
     TIME_CONTROL("Time Control", false, "Allows overriding client-side world time.", "evolutions.client.time_control"),
     WEATHER_CONTROL("Weather Control", false, "Allows overriding client-side weather.", "evolutions.client.weather_control"),
     CHAT_COLOR("Chat Color", false, "Allows real-time chat input coloring.", "evolutions.client.chat_color"),
+    CHAT_COLOR_RAINBOW("Rainbow Chat", false, "Allows sending rainbow (&r) chat messages.", "evolutions.client.chat_color.rainbow"),
     SIGN_COLOR("Sign Color", false, "Allows real-time sign input coloring.", "evolutions.client.sign_color"),
+    SIGN_COLOR_RAINBOW("Rainbow Signs", false, "Allows rainbow (&r) text on signs.", "evolutions.client.sign_color.rainbow"),
     CLIENT_WORLD_EDIT("Client World Edit", false, "Allows making client-side world edit changes.", "evolutions.client.client_world_edit"),
     LOGBLOCK_TOOL("LogBlock Tool", false, "Allows single client-side log block highlighting.", "evolutions.client.logblock_tool"),
 
