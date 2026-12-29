@@ -40,7 +40,7 @@ added in disconnect on that feature's events, so the server checks `FeatureVersi
 <dependency>
     <groupId>org.retromc</groupId>
     <artifactId>evolutions-core</artifactId>
-    <version>1.0.1</version>
+    <version>1.0.2</version>
 </dependency>
 ```
 

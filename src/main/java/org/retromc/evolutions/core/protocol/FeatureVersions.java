@@ -12,6 +12,7 @@ public final class FeatureVersions {
     public static final String TYPING = "2.0.5";
     public static final String COOKIES = "2.0.9";
     public static final String MOD_CHANNELS = "2.0.9";
+    public static final String WORLD_BORDER = "2.1.1";
 
     private FeatureVersions() {
     }

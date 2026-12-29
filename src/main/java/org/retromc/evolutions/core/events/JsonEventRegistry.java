@@ -48,6 +48,7 @@ public final class JsonEventRegistry {
         registerEventType(1, VoipPartyEvent.TYPE, VoipPartyEvent.class);
         registerEventType(1, PaintingSelectEvent.TYPE, PaintingSelectEvent.class);
         registerEventType(1, CustomDiscsEvent.TYPE, CustomDiscsEvent.class);
+        registerEventType(1, WorldBorderEvent.TYPE, WorldBorderEvent.class);
 
         // Mod channels (client to client mod messages relayed by the server)
         registerEventType(1, ModChannelsAvailableEvent.TYPE, ModChannelsAvailableEvent.class);

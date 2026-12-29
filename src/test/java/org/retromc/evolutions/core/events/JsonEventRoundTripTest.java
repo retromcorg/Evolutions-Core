@@ -72,6 +72,10 @@ public class JsonEventRoundTripTest {
         events.add(new CookieResponseEvent(7, "mymod:session", "value"));
         events.add(new TransferEvent("play.example.com", 25566));
 
+        events.add(new WorldBorderEvent(Arrays.asList(
+                WorldBorderEvent.Shape.circle(78.25, -361.5, 30000.0),
+                WorldBorderEvent.Shape.rectangle(30368.0, 50528.0, -10592.0, 9568.0))));
+
         QuestDataEvent quests = new QuestDataEvent();
         quests.coins = 12;
         quests.dailyStreak = 3;
@@ -112,7 +116,7 @@ public class JsonEventRoundTripTest {
 
     @Test
     public void samplesCoverEveryEventClassOnce() {
-        // 33 event classes; PlayerTypingEvent appears twice (one sample per direction).
+        // 34 event classes; PlayerTypingEvent appears twice (one sample per direction).
         // Adding an event class means adding a sample above and bumping this count.
         Set<Class<?>> classes = new HashSet<>();
         Set<String> types = new HashSet<>();
@@ -120,7 +124,7 @@ public class JsonEventRoundTripTest {
             classes.add(event.getClass());
             types.add(event.getProtocol() + ":" + event.getType());
         }
-        assertEquals(33, classes.size());
+        assertEquals(34, classes.size());
         assertEquals("two event classes share a type string", classes.size(), types.size());
     }
 
@@ -152,6 +156,34 @@ public class JsonEventRoundTripTest {
                 "{\"protocol\":1,\"type\":\"HANDSHAKE_INITIATION\",\"data\":{\"playerUuid\":\"nope\"}}");
         assertNotNull(bad);
         assertNull(bad.playerUuid);
+    }
+
+    @Test
+    public void worldBorderKeepsShapesItCannotRead() {
+        WorldBorderEvent decoded = (WorldBorderEvent) JsonEventRegistry.decode(
+                "{\"protocol\":1,\"type\":\"WORLD_BORDER\",\"data\":{\"shapes\":["
+                        + "{\"type\":\"circle\",\"x\":1.5,\"z\":-2.5,\"radius\":100.0},"
+                        + "{\"type\":\"hexagon\",\"x\":0.0,\"z\":0.0},"
+                        + "{\"type\":\"rectangle\",\"minX\":-8.0,\"maxX\":8.0,\"minZ\":-4.0},"
+                        + "{\"type\":\"rectangle\",\"minX\":-8.0,\"maxX\":8.0,\"minZ\":-4.0,\"maxZ\":4.0}]}}");
+        assertNotNull(decoded);
+        assertEquals(4, decoded.shapes.size());
+        assertEquals(WorldBorderEvent.Shape.CIRCLE, decoded.shapes.get(0).type);
+        assertEquals(-2.5, decoded.shapes.get(0).z, 0.0);
+        assertEquals(100.0, decoded.shapes.get(0).radius, 0.0);
+        assertEquals("hexagon", decoded.shapes.get(1).type);
+        assertEquals(WorldBorderEvent.Shape.RECTANGLE, decoded.shapes.get(2).type);
+        assertTrue(Double.isNaN(decoded.shapes.get(2).maxZ));
+        assertEquals(4.0, decoded.shapes.get(3).maxZ, 0.0);
+
+        // the unreadable ones survive being sent on
+        String again = JsonEventRegistry.encode(decoded);
+        assertTrue(again, again.contains("{\"type\":\"hexagon\"}"));
+        assertEquals(again, JsonEventRegistry.encode(JsonEventRegistry.decode(again)));
+
+        WorldBorderEvent none = (WorldBorderEvent) JsonEventRegistry.decode("{\"protocol\":1,\"type\":\"WORLD_BORDER\",\"data\":{}}");
+        assertNotNull(none);
+        assertTrue(none.shapes.isEmpty());
     }
 
     @Test
