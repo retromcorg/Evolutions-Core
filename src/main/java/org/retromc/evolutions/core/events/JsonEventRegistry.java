@@ -4,8 +4,11 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.retromc.evolutions.core.events.v1.*;
 
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 public final class JsonEventRegistry {
 
@@ -15,7 +18,16 @@ public final class JsonEventRegistry {
      * Key: protocol + ":" + type
      * Value: JsonEvent subclass
      */
-    private static final Map<String, Class<? extends JsonEvent>> EVENT_TYPES = new HashMap<>();
+    private static final Map<String, Class<? extends JsonEvent>> EVENT_TYPES = new ConcurrentHashMap<>();
+
+    /** Keys of the types this library registers itself. */
+    private static final Set<String> BUILT_IN = new HashSet<>();
+
+    /**
+     * An event type defined outside this library: {@code namespace:NAME}, such as {@code myplugin:TRADE_OFFER}.
+     * Types without a namespace are reserved for this library.
+     */
+    public static final Pattern TYPE_PATTERN = Pattern.compile("^[a-z0-9_.-]{1,32}:[A-Z0-9_]{1,64}$");
 
     private JsonEventRegistry() {
     }
@@ -24,58 +36,85 @@ public final class JsonEventRegistry {
         // Register built-in event types here
 
         // Handshake events
-        registerEventType(1, HandshakeInitiationEvent.TYPE, HandshakeInitiationEvent.class);
-        registerEventType(1, HandshakeResponseEvent.TYPE, HandshakeResponseEvent.class);
+        builtIn(HandshakeInitiationEvent.TYPE, HandshakeInitiationEvent.class);
+        builtIn(HandshakeResponseEvent.TYPE, HandshakeResponseEvent.class);
 
 
-        registerEventType(1, PlayerListEvent.TYPE, PlayerListEvent.class);
-        registerEventType(1, AchievementUnlockEvent.TYPE, AchievementUnlockEvent.class);
-        registerEventType(1, AchievementSyncEvent.TYPE, AchievementSyncEvent.class);
-        registerEventType(1, AchievementRemoveEvent.TYPE, AchievementRemoveEvent.class);
-        registerEventType(1, SoundFromURLEvent.TYPE, SoundFromURLEvent.class);
-        registerEventType(1, DisconnectEvent.TYPE, DisconnectEvent.class);
-        registerEventType(1, VoipOfferEvent.TYPE, VoipOfferEvent.class);
-        registerEventType(1, ClientPrivilegesEvent.TYPE, ClientPrivilegesEvent.class);
-        registerEventType(1, StaffTeleportEvent.TYPE, StaffTeleportEvent.class);
-        registerEventType(1, VanishStateEvent.TYPE, VanishStateEvent.class);
-        registerEventType(1, VillageChangeEvent.TYPE, VillageChangeEvent.class);
-        registerEventType(1, QuickPlayerTeleportEvent.TYPE, QuickPlayerTeleportEvent.class);
-        registerEventType(1, LogBlockLookupResultEvent.TYPE, LogBlockLookupResultEvent.class);
-        registerEventType(1, PlayerSkinOverrideEvent.TYPE, PlayerSkinOverrideEvent.class);
-        registerEventType(1, PlayerCapeOverrideEvent.TYPE, PlayerCapeOverrideEvent.class);
-        registerEventType(1, CenterMessageEvent.TYPE, CenterMessageEvent.class);
-        registerEventType(1, PlayerTypingEvent.TYPE, PlayerTypingEvent.class);
-        registerEventType(1, VoipPartyEvent.TYPE, VoipPartyEvent.class);
-        registerEventType(1, PaintingSelectEvent.TYPE, PaintingSelectEvent.class);
-        registerEventType(1, CustomDiscsEvent.TYPE, CustomDiscsEvent.class);
-        registerEventType(1, WorldBorderEvent.TYPE, WorldBorderEvent.class);
+        builtIn(PlayerListEvent.TYPE, PlayerListEvent.class);
+        builtIn(AchievementUnlockEvent.TYPE, AchievementUnlockEvent.class);
+        builtIn(AchievementSyncEvent.TYPE, AchievementSyncEvent.class);
+        builtIn(AchievementRemoveEvent.TYPE, AchievementRemoveEvent.class);
+        builtIn(SoundFromURLEvent.TYPE, SoundFromURLEvent.class);
+        builtIn(DisconnectEvent.TYPE, DisconnectEvent.class);
+        builtIn(VoipOfferEvent.TYPE, VoipOfferEvent.class);
+        builtIn(ClientPrivilegesEvent.TYPE, ClientPrivilegesEvent.class);
+        builtIn(StaffTeleportEvent.TYPE, StaffTeleportEvent.class);
+        builtIn(VanishStateEvent.TYPE, VanishStateEvent.class);
+        builtIn(VillageChangeEvent.TYPE, VillageChangeEvent.class);
+        builtIn(QuickPlayerTeleportEvent.TYPE, QuickPlayerTeleportEvent.class);
+        builtIn(LogBlockLookupResultEvent.TYPE, LogBlockLookupResultEvent.class);
+        builtIn(PlayerSkinOverrideEvent.TYPE, PlayerSkinOverrideEvent.class);
+        builtIn(PlayerCapeOverrideEvent.TYPE, PlayerCapeOverrideEvent.class);
+        builtIn(CenterMessageEvent.TYPE, CenterMessageEvent.class);
+        builtIn(PlayerTypingEvent.TYPE, PlayerTypingEvent.class);
+        builtIn(VoipPartyEvent.TYPE, VoipPartyEvent.class);
+        builtIn(PaintingSelectEvent.TYPE, PaintingSelectEvent.class);
+        builtIn(CustomDiscsEvent.TYPE, CustomDiscsEvent.class);
+        builtIn(WorldBorderEvent.TYPE, WorldBorderEvent.class);
 
         // Mod channels (client to client mod messages relayed by the server)
-        registerEventType(1, ModChannelsAvailableEvent.TYPE, ModChannelsAvailableEvent.class);
-        registerEventType(1, ModChannelRegisterEvent.TYPE, ModChannelRegisterEvent.class);
-        registerEventType(1, ModChannelPeersEvent.TYPE, ModChannelPeersEvent.class);
-        registerEventType(1, ModMessageEvent.TYPE, ModMessageEvent.class);
+        builtIn(ModChannelsAvailableEvent.TYPE, ModChannelsAvailableEvent.class);
+        builtIn(ModChannelRegisterEvent.TYPE, ModChannelRegisterEvent.class);
+        builtIn(ModChannelPeersEvent.TYPE, ModChannelPeersEvent.class);
+        builtIn(ModMessageEvent.TYPE, ModMessageEvent.class);
 
         // Server cookies and server transfer
-        registerEventType(1, CookieStoreEvent.TYPE, CookieStoreEvent.class);
-        registerEventType(1, CookieRequestEvent.TYPE, CookieRequestEvent.class);
-        registerEventType(1, CookieResponseEvent.TYPE, CookieResponseEvent.class);
-        registerEventType(1, TransferEvent.TYPE, TransferEvent.class);
+        builtIn(CookieStoreEvent.TYPE, CookieStoreEvent.class);
+        builtIn(CookieRequestEvent.TYPE, CookieRequestEvent.class);
+        builtIn(CookieResponseEvent.TYPE, CookieResponseEvent.class);
+        builtIn(TransferEvent.TYPE, TransferEvent.class);
 
         // Plugin Events
-        registerEventType(1, QuestDataEvent.TYPE, QuestDataEvent.class);
+        builtIn(QuestDataEvent.TYPE, QuestDataEvent.class);
         // Legacy Minecraft Ban Database events
-        registerEventType(1, LMBDTokenEvent.TYPE, LMBDTokenEvent.class);
-        registerEventType(1, LMBDBanEvent.TYPE, LMBDBanEvent.class);
+        builtIn(LMBDTokenEvent.TYPE, LMBDTokenEvent.class);
+        builtIn(LMBDBanEvent.TYPE, LMBDBanEvent.class);
+    }
+
+    private static void builtIn(String type, Class<? extends JsonEvent> clazz) {
+        BUILT_IN.add(key(1, type));
+        EVENT_TYPES.put(key(1, type), clazz);
     }
 
     /**
-     * Register an event class for a type. Registering a type again replaces the earlier class, so a plugin that
-     * ships its own class for a built-in type (ECC2-RMC does for the achievement, VOIP and village events) keeps
-     * getting its own class back from {@link #decode}.
+     * Register an event class for a type. A type defined outside this library is named {@code namespace:NAME}
+     * ({@link #TYPE_PATTERN}), so two plugins can't pick the same one.
+     * <p>
+     * Registering one of this library's own types again replaces the class, so a plugin that ships its own class for
+     * a built-in type (ECC2-RMC does for the achievement, VOIP and village events) keeps getting its own class back
+     * from {@link #decode}. Any other type belongs to whoever registered it first.
+     *
+     * @throws IllegalStateException if the type isn't built in and a class with another name already has it.
+     *                               The same class registered again (a plugin reload) is fine.
      */
     public static void registerEventType(int protocol, String type, Class<? extends JsonEvent> clazz) {
-        EVENT_TYPES.put(key(protocol, type), clazz);
+        String key = key(protocol, type);
+        Class<? extends JsonEvent> existing = EVENT_TYPES.get(key);
+        if (existing != null && !BUILT_IN.contains(key) && !existing.getName().equals(clazz.getName())) {
+            throw new IllegalStateException("Event type " + type + " is already registered to " + existing.getName()
+                    + ", so " + clazz.getName() + " can't take it. Name your own types namespace:NAME.");
+        }
+        EVENT_TYPES.put(key, clazz);
+    }
+
+    /** True for {@code namespace:NAME}, the form for types defined outside this library. */
+    public static boolean isNamespacedType(String type) {
+        return type != null && TYPE_PATTERN.matcher(type).matches();
+    }
+
+    /** The namespace of a {@code namespace:NAME} type, or null for one of this library's types or an invalid name. */
+    public static String namespaceOfType(String type) {
+        return isNamespacedType(type) ? type.substring(0, type.indexOf(':')) : null;
     }
 
     private static String key(int protocol, String type) {

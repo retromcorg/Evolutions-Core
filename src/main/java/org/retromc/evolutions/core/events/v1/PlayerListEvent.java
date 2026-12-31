@@ -3,6 +3,7 @@ package org.retromc.evolutions.core.events.v1;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.retromc.evolutions.core.events.JsonEvent;
+import org.retromc.evolutions.core.protocol.ClientTypes;
 import org.retromc.evolutions.core.utils.TagColor;
 
 import java.util.ArrayList;
@@ -68,6 +69,11 @@ public class PlayerListEvent extends JsonEvent {
                 playerObj.addProperty("country", player.country);
             }
 
+            playerObj.addProperty("isEvo", player.isEvo);
+            if (player.clientType != null) {
+                playerObj.addProperty("clientType", player.clientType);
+            }
+            // Deprecated, but clients on core 1.0.x can't read an entry without it
             playerObj.addProperty("isBetaEvo", player.isBetaEvo);
             playerObj.addProperty("ping", player.ping);
 
@@ -129,7 +135,22 @@ public class PlayerListEvent extends JsonEvent {
                 country = playerObj.get("country").getAsString();
             }
 
-            boolean isBetaEvo = playerObj.get("isBetaEvo").getAsBoolean();
+            String clientType = null;
+            if (playerObj.has("clientType") && !playerObj.get("clientType").isJsonNull()) {
+                clientType = playerObj.get("clientType").getAsString();
+            }
+
+            boolean isBetaEvo = ClientTypes.BETA_EVOLUTIONS.equals(clientType);
+            if (playerObj.has("isBetaEvo") && !playerObj.get("isBetaEvo").isJsonNull()) {
+                isBetaEvo = playerObj.get("isBetaEvo").getAsBoolean();
+            }
+
+            // Older servers send only isBetaEvo, and every client they accept speaks the protocol
+            boolean isEvo = isBetaEvo;
+            if (playerObj.has("isEvo") && !playerObj.get("isEvo").isJsonNull()) {
+                isEvo = playerObj.get("isEvo").getAsBoolean();
+            }
+
             long ping = playerObj.get("ping").getAsLong();
 
             TagColor tagColor = TagColor.WHITE; // Default value, can be modified later
@@ -162,12 +183,14 @@ public class PlayerListEvent extends JsonEvent {
                     prefix,
                     suffix,
                     country,
-                    isBetaEvo,
+                    isEvo,
+                    clientType,
                     ping,
                     tagColor,
                     isVanished,
                     isStaff
             );
+            playerEntry.isBetaEvo = isBetaEvo;
             this.players.add(playerEntry);
         }
     }
@@ -180,12 +203,49 @@ public class PlayerListEvent extends JsonEvent {
         public String prefix;
         public String suffix;
         public String country;
+        /** Whether the player's client speaks the Evolutions protocol, whichever client it is. */
+        public boolean isEvo;
+        /**
+         * Which client the player is on, as it named itself in its handshake
+         * ({@link HandshakeResponseEvent#getEffectiveClientType()}). Null if unknown: a client that doesn't speak the
+         * protocol, or a server that doesn't send it.
+         */
+        public String clientType;
+        /**
+         * Whether the player is on Beta Evolutions. Still sent, because released clients need it.
+         *
+         * @deprecated use {@link #isEvo} for whether the client speaks the protocol and {@link #clientType} for
+         * which client it is
+         */
+        @Deprecated
         public boolean isBetaEvo;
         public long ping;
         public TagColor tagColor;
         public boolean isVanished;
         public boolean isStaff;
 
+        /** Sets the deprecated {@link #isBetaEvo} from the client type. */
+        public PlayerEntry(UUID uuid, String username, String displayName, List<String> groups, String prefix, String suffix, String country, boolean isEvo, String clientType, long ping, TagColor tagColor, boolean isVanished, boolean isStaff) {
+            this.uuid = uuid;
+            this.username = username;
+            this.displayName = displayName;
+            this.groups = groups;
+            this.prefix = prefix;
+            this.suffix = suffix;
+            this.country = country;
+            this.isEvo = isEvo;
+            this.clientType = clientType;
+            this.isBetaEvo = ClientTypes.BETA_EVOLUTIONS.equals(clientType);
+            this.ping = ping;
+            this.tagColor = tagColor;
+            this.isVanished = isVanished;
+            this.isStaff = isStaff;
+        }
+
+        /**
+         * @deprecated can't say which client the player is on. Use the constructor with isEvo and clientType.
+         */
+        @Deprecated
         public PlayerEntry(UUID uuid, String username, String displayName, List<String> groups, String prefix, String suffix, String country, boolean isBetaEvo, long ping, TagColor tagColor, boolean isVanished, boolean isStaff) {
             this.uuid = uuid;
             this.username = username;
@@ -194,6 +254,7 @@ public class PlayerListEvent extends JsonEvent {
             this.prefix = prefix;
             this.suffix = suffix;
             this.country = country;
+            this.isEvo = isBetaEvo;
             this.isBetaEvo = isBetaEvo;
             this.ping = ping;
             this.tagColor = tagColor;

@@ -11,7 +11,7 @@ import org.retromc.evolutions.core.events.JsonEvent;
  * <ul>
  * <li>scope: DOMAIN, HOST or HOST_PORT (default HOST_PORT)</li>
  * <li>state: SESSION, PERSISTENT or TRANSFER (default SESSION)</li>
- * <li>domain: only used with DOMAIN scope. Must be the server's host or a parent of it. Defaults to the last two labels of the host.</li>
+ * <li>domain: only used with DOMAIN scope. Must be the server's host or a parent of it. Never a public suffix. Defaults to the registrable domain of the host.</li>
  * <li>expiresAt: optional, epoch milliseconds</li>
  * </ul>
  */

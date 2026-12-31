@@ -4,6 +4,7 @@ import org.retromc.evolutions.core.events.v1.ClientPrivilegesEvent;
 
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class ClientPrivilegeManager {
@@ -26,6 +27,8 @@ public class ClientPrivilegeManager {
 
     private final EnumMap<ClientPrivilege, Boolean> states =
             new EnumMap<>(ClientPrivilege.class);
+    // Privileges this library doesn't define, by ID. See Privileges.
+    private final Map<String, Boolean> otherStates = new LinkedHashMap<String, Boolean>();
     private boolean localDeveloperUnlock;
 
     public ClientPrivilegeManager() {
@@ -61,6 +64,7 @@ public class ClientPrivilegeManager {
     public void resetToDefaults() {
         localDeveloperUnlock = false;
         states.clear();
+        otherStates.clear();
         for (ClientPrivilege p : ClientPrivilege.values()) {
             states.put(p, p.isDefaultEnabled());
         }
@@ -101,12 +105,59 @@ public class ClientPrivilegeManager {
         return new EnumMap<>(states);
     }
 
+    /**
+     * Set a privilege by ID. A {@link ClientPrivilege} name sets that privilege, any other valid ID is kept as it is.
+     *
+     * @throws IllegalArgumentException if the ID is neither a {@link ClientPrivilege} name nor {@code namespace:name}
+     */
+    public void set(String id, boolean value) {
+        ClientPrivilege builtIn = Privileges.builtIn(id);
+        if (builtIn != null) {
+            set(builtIn, value);
+            return;
+        }
+        if (!Privileges.isValidId(id)) {
+            throw new IllegalArgumentException("Not a privilege ID: " + id);
+        }
+        otherStates.put(id, value);
+    }
+
+    /**
+     * Whether a privilege is granted, by ID. A {@link ClientPrivilege} name answers as {@link #get(ClientPrivilege)}
+     * does. Any other ID is granted only if it was set: the developer privilege doesn't cover privileges this
+     * library doesn't define.
+     */
+    public boolean get(String id) {
+        ClientPrivilege builtIn = Privileges.builtIn(id);
+        if (builtIn != null) {
+            return get(builtIn);
+        }
+        return id != null && otherStates.getOrDefault(id, false);
+    }
+
+    /** Every stored state by ID: the {@link ClientPrivilege} values first, then the rest. */
+    public Map<String, Boolean> getAllById() {
+        Map<String, Boolean> all = new LinkedHashMap<String, Boolean>();
+        for (Map.Entry<ClientPrivilege, Boolean> entry : states.entrySet()) {
+            all.put(entry.getKey().name(), entry.getValue());
+        }
+        all.putAll(otherStates);
+        return all;
+    }
+
+    /** Merges the event into the current state. Privileges the event doesn't mention are left alone. */
     public void applyEvent(ClientPrivilegesEvent event) {
         if (event == null) return;
-        setAll(event.getPrivileges());
+        for (Map.Entry<String, Boolean> entry : event.getAllById().entrySet()) {
+            set(entry.getKey(), entry.getValue());
+        }
     }
 
     public ClientPrivilegesEvent toEvent() {
-        return new ClientPrivilegesEvent(getAll());
+        ClientPrivilegesEvent event = new ClientPrivilegesEvent(getAll());
+        for (Map.Entry<String, Boolean> entry : otherStates.entrySet()) {
+            event.setPrivilege(entry.getKey(), entry.getValue());
+        }
+        return event;
     }
 }

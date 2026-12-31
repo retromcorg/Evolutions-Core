@@ -16,7 +16,7 @@ import java.util.List;
  * first one at login included, and after the respawn packet that moves the player. A world without a border needs no
  * event. An event replaces the border the client holds, and one without shapes removes it.
  * <p>
- * Only for clients from {@link org.retromc.evolutions.core.protocol.FeatureVersions#WORLD_BORDER}.
+ * Belongs to the {@link org.retromc.evolutions.core.protocol.Features#WORLD_BORDER} feature.
  */
 public class WorldBorderEvent extends JsonEvent {
 

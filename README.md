@@ -1,27 +1,20 @@
-# Evolutions-Core
+# Evolutions Core
 
-Protocol code shared by the [Beta Evolutions V2](https://github.com/retromcorg/Beta-Evolutions-V2) client and the
-[ECC2](https://github.com/retromcorg/ECC2) server plugin. Both used to carry their own copy of this package, and the
-copies drifted. Now there is one, and both depend on it.
+A common communication framework for Minecraft Beta 1.7.3 clients and servers. It gives them a shared way to do what the
+vanilla protocol can't: a fuller tab list, voice chat, cookies, server transfers, world borders, client permissions and
+more. Any client can implement it, in full or in part, and any server can support it.
 
-Plain Java 8. The only dependency is Gson, which the consumer provides.
+It began as the private link between the [Beta Evolutions V2](https://github.com/retromcorg/Beta-Evolutions-V2) client
+and the [ECC2](https://github.com/retromcorg/ECC2) server plugin. It is now defined on its own, and Beta Evolutions is
+one client among those that can speak it. Some names and compatibility rules still show where it came from, because
+released versions depend on them.
 
-## What's in it
+This repository holds two things:
 
-Everything lives under `org.retromc.evolutions.core`.
-
-| Package | Contents |
-|---|---|
-| `events` | `JsonEvent` (base class) and `JsonEventRegistry` (encode, decode, type lookup) |
-| `events.v1` | Every protocol 1 event, client and server side |
-| `privileges` | `ClientPrivilege` (the privileges and their permission nodes) and `ClientPrivilegeManager` |
-| `cookies` | `CookieScope`, `CookieState`, and the key and value limits in `CookieRules` |
-| `modchannels` | The channel ID rule in `ModChannelRules` |
-| `protocol` | Packet 221 and 222 IDs and wire codecs, login connection type bytes, per-feature minimum client versions |
-| `utils` | `SemVer` (version comparison) and `TagColor` (nametag colours) |
-
-What stays out: anything that touches Minecraft, Bukkit or Poseidon classes. Each side keeps its own packet classes
-(which delegate to the codecs here) and its own event handling.
+- **The protocol**: a handshake, a list of named features, and JSON events. The
+  [documentation](#documentation) covers all of it.
+- **A Java library** that implements it: plain Java 8, with Gson as the only dependency. Using it is optional. A client
+  in any language can work from the documentation.
 
 ## The protocol in short
 
@@ -31,16 +24,41 @@ Events travel in packet 221 in both directions: an int char count, then that man
 { "protocol": 1, "type": "HANDSHAKE_INITIATION", "data": { } }
 ```
 
-`JsonEventRegistry.decode` returns `null` for a type it doesn't know. Clients older than the version a feature was
-added in disconnect on that feature's events, so the server checks `FeatureVersions` with `SemVer` before sending.
+Events are grouped into named features. A client says which features it implements, and the server only sends it events
+that belong to those.
 
-## Using it
+A session starts like this:
+
+1. The client logs in with 41 in the dimension byte of its login packet.
+2. The server sends `HANDSHAKE_INITIATION`.
+3. The client answers with `HANDSHAKE_RESPONSE`: which client it is, and which features and privileges it supports.
+4. The server sends `CLIENT_PRIVILEGES`, then events for the features they share.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Implementing a client](docs/implementing-a-client.md) | Start here to add support to a client: the steps and the rules |
+| [Packets](docs/packets.md) | The login byte, packets 221 and 222, and the event envelope |
+| [Handshake and session](docs/handshake.md) | The order of a session and how a client identifies itself |
+| [Features](docs/features.md) | Every feature, who gets which event, and namespaces |
+| [Events](docs/events.md) | Every event, with its fields and a sample |
+| [Privileges](docs/privileges.md) | What a server can allow a client to do, and adding your own |
+| [Cookies and transfer](docs/cookies-and-transfer.md) | Cookie scopes, lifetimes and limits, and moving players between servers |
+| [Mod channels](docs/mod-channels.md) | Relaying messages between mods on different clients (experimental) |
+| [Adding your own events](docs/adding-your-own-events.md) | A worked example of a feature, event and privilege in your own namespace |
+| [Changing the protocol](docs/changing-the-protocol.md) | Compatibility rules, name shapes, limits and frozen quirks |
+| [Oxide](docs/oxide.md) | How the Oxide client's own protocol compares, and what it needs to change to move to this one |
+
+## The Java library
+
+The library has the events, the packet codecs and the gating rules, for clients, server plugins and proxies alike.
 
 ```xml
 <dependency>
     <groupId>org.retromc</groupId>
     <artifactId>evolutions-core</artifactId>
-    <version>1.0.2</version>
+    <version>1.1.0</version>
 </dependency>
 ```
 
@@ -48,15 +66,22 @@ It is published to `https://repository.johnymuffin.com/repository/maven-public/`
 servers or shipped with the game, so shade it into your jar. Don't relocate it: other plugins (ECC2-RMC) use these
 classes by name through ECC2.
 
-## Changing it
+### What's in it
 
-Old clients and old servers stay in use for a long time, so changes have to work with both:
+Everything lives under `org.retromc.evolutions.core`.
 
-- Add fields as optional. Read them with a `has` check and a default, and never rename or remove one.
-- Never change an event's `TYPE` string, a `ClientPrivilege` name, or a cookie enum name. They are sent by name.
-- A new event needs a line in `JsonEventRegistry`, a sample in `JsonEventRoundTripTest`, and, if older clients
-  shouldn't get it, a constant in `FeatureVersions`.
-- A change old clients can't ignore needs a new protocol number and a new `events.v2` package.
+| Package | Contents |
+|---|---|
+| `events` | `JsonEvent` (base class) and `JsonEventRegistry` (encode, decode, type lookup) |
+| `events.v1` | Every protocol 1 event, client and server side |
+| `privileges` | `ClientPrivilege` (this library's privileges and their permission nodes), `Privileges` (every privilege by ID, including ones other projects register) and `ClientPrivilegeManager` |
+| `cookies` | `CookieScope`, `CookieState`, and the key and value limits in `CookieRules` |
+| `modchannels` | The channel ID rule in `ModChannelRules` |
+| `protocol` | Packet 221 and 222 IDs and wire codecs, login connection type bytes, the feature list (`Features`) and the rule for who gets which event (`FeatureGate`) |
+| `utils` | `SemVer` (version comparison) and `TagColor` (nametag colours) |
+
+What stays out: anything that touches Minecraft, Bukkit or Poseidon classes. Each client and server keeps its own packet classes
+(which delegate to the codecs here) and its own event handling.
 
 ## Building and releasing
 
@@ -66,7 +91,7 @@ mvn clean install
 
 CI builds every push and pull request, and deploys to Nexus on a push to `main`: a `-SNAPSHOT` version goes to
 `maven-snapshots`, anything else to `maven-releases`. Releases can't be overwritten, so to release, bump the version in
-`pom.xml`, merge, then bump the version in the client and in ECC2.
+`pom.xml`, merge, then bump the version in the clients and servers that use it.
 
 ## Licence
 

@@ -1,8 +1,11 @@
 package org.retromc.evolutions.core.events.v1;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.retromc.evolutions.core.events.JsonEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 // This event is sent by the server to initiate a handshake with the client after confirming a Beta Evolutions connection type.
@@ -11,9 +14,11 @@ public class HandshakeInitiationEvent extends JsonEvent {
     public static final int PROTOCOL = 1;
     public static final String TYPE = "HANDSHAKE_INITIATION";
 
-    public String COMMUNICATION_TYPE = "BETA_EVOLUTIONS";
-
     public String serverName;
+
+    // The server plugin that runs the handshake, e.g. ECC2. Optional, older servers don't send it.
+    // For display and logs only: what the server supports is in features.
+    public String pluginName;
 
     public String pluginVersion;
 
@@ -27,6 +32,10 @@ public class HandshakeInitiationEvent extends JsonEvent {
 
     // The player's UUID as the server knows it. Optional, older servers don't send it.
     public UUID playerUuid;
+
+    // The Features this server has enabled. Optional: null means the server sent no list (older servers),
+    // so the client can't tell and should assume the feature is there.
+    public List<String> features;
 
     public HandshakeInitiationEvent() {
     }
@@ -68,7 +77,9 @@ public class HandshakeInitiationEvent extends JsonEvent {
         JsonObject data = new JsonObject();
         data.addProperty("serverName", serverName);
 
-        data.addProperty("communicationType", COMMUNICATION_TYPE);
+        if (pluginName != null) {
+            data.addProperty("pluginName", pluginName);
+        }
 
         if(pluginVersion != null) {
             data.addProperty("pluginVersion", pluginVersion);
@@ -94,6 +105,14 @@ public class HandshakeInitiationEvent extends JsonEvent {
             data.addProperty("playerUuid", playerUuid.toString());
         }
 
+        if (features != null) {
+            JsonArray featureArray = new JsonArray();
+            for (String feature : features) {
+                featureArray.add(feature);
+            }
+            data.add("features", featureArray);
+        }
+
         return data;
     }
 
@@ -101,9 +120,8 @@ public class HandshakeInitiationEvent extends JsonEvent {
     public void fromData(JsonObject data) {
         serverName = data.has("serverName") ? data.get("serverName").getAsString() : null;
 
-        // Future use
-        if(data.has("communicationType") && !data.get("communicationType").isJsonNull()) {
-            COMMUNICATION_TYPE = data.get("communicationType").getAsString();
+        if (data.has("pluginName") && !data.get("pluginName").isJsonNull()) {
+            pluginName = data.get("pluginName").getAsString();
         }
 
         if (data.has("pluginVersion") && !data.get("pluginVersion").isJsonNull()) {
@@ -131,6 +149,16 @@ public class HandshakeInitiationEvent extends JsonEvent {
                 playerUuid = UUID.fromString(data.get("playerUuid").getAsString());
             } catch (IllegalArgumentException e) {
                 playerUuid = null;
+            }
+        }
+
+        if (data.has("features") && data.get("features").isJsonArray()) {
+            features = new ArrayList<>();
+            JsonArray featureArray = data.getAsJsonArray("features");
+            for (int i = 0; i < featureArray.size(); i++) {
+                if (!featureArray.get(i).isJsonNull()) {
+                    features.add(featureArray.get(i).getAsString());
+                }
             }
         }
     }

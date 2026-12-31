@@ -75,6 +75,58 @@ public class ClientPrivilegeManagerTest {
     }
 
     @Test
+    public void privilegesFromOtherClientsTravelByIdToo() {
+        ClientPrivilegeManager server = new ClientPrivilegeManager();
+        server.set("otherclient:minimap", true);
+        server.set("otherclient:radar", false);
+        server.set("FLY", true);
+
+        ClientPrivilegesEvent decoded = (ClientPrivilegesEvent) JsonEventRegistry.decode(JsonEventRegistry.encode(server.toEvent()));
+        ClientPrivilegeManager client = new ClientPrivilegeManager();
+        client.applyEvent(decoded);
+
+        assertEquals(server.getAllById(), client.getAllById());
+        assertTrue(client.get("otherclient:minimap"));
+        assertFalse(client.get("otherclient:radar"));
+        assertTrue(client.get("FLY"));
+        assertTrue(client.isEnabled(ClientPrivilege.FLY));
+        assertFalse(client.get("otherclient:never_sent"));
+        assertFalse(client.get((String) null));
+
+        client.resetToDefaults();
+        assertFalse(client.get("otherclient:minimap"));
+        assertEquals(ClientPrivilege.values().length, client.getAllById().size());
+    }
+
+    @Test
+    public void anEventMergesIntoTheStateItFinds() {
+        ClientPrivilegeManager client = new ClientPrivilegeManager();
+        client.set(ClientPrivilege.FLY, true);
+        client.set("otherclient:minimap", true);
+
+        ClientPrivilegesEvent event = new ClientPrivilegesEvent();
+        event.setPrivilege(ClientPrivilege.XRAY, true);
+        client.applyEvent(event);
+
+        assertTrue(client.isEnabled(ClientPrivilege.FLY));
+        assertTrue(client.isEnabled(ClientPrivilege.XRAY));
+        assertTrue(client.get("otherclient:minimap"));
+    }
+
+    @Test
+    public void developerDoesNotGrantPrivilegesFromOtherClients() {
+        ClientPrivilegeManager manager = new ClientPrivilegeManager();
+        manager.set(ClientPrivilege.DEVELOPER, true);
+        assertTrue(manager.get("XRAY"));
+        assertFalse(manager.get("otherclient:minimap"));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void aBadIdIsRejected() {
+        new ClientPrivilegeManager().set("not an id", true);
+    }
+
+    @Test
     public void permissionNodesAreUniqueAndNamespaced() {
         Set<String> nodes = new HashSet<>();
         for (ClientPrivilege privilege : ClientPrivilege.values()) {
