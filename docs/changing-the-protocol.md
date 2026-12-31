@@ -56,4 +56,4 @@ Released versions depend on these, or might, so they stay.
 | `hardwareID` | `HANDSHAKE_RESPONSE` | Removed, but Beta Evolutions still sends an empty list because older servers need the key. Never read it. |
 | `isBetaEvo` | `PLAYER_LIST` | Deprecated for `isEvo` and `clientType`. Still sent, because released clients need it. |
 | `architectingSystem` | `HANDSHAKE_RESPONSE` | Means the CPU architecture. |
-| `compatabilityVersion` | `VOIP_OFFER` | Misspelt. A new voice protocol takes the next number, listed under [`VOIP_OFFER`](events.md#voip_offer). |
+| `compatabilityVersion` | `VOIP_OFFER` | Misspelt. A new voice protocol takes the next number, listed under [`VOIP_OFFER`](events.md#voip_offer). [Version 3](voip.md) is the shared one. |

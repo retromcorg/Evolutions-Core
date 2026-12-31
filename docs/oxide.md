@@ -54,10 +54,10 @@ computes a hash of each clip.
 
 At launch, Oxide keeps its own voice protocol and offers it through [`VOIP_OFFER`](events.md#voip_offer) with
 `compatabilityVersion` 2. The offer's address, port and code take the place of the ones in packet 252. Beta Evolutions
-uses version 1 and ignores version 2, so players on the two clients can't hear each other yet. A unified protocol is
-future work.
+uses version 1 and ignores version 2, so players on the two clients can't hear each other yet. They can once both
+implement [version 3](voip.md), the shared protocol.
 
-Both use Opus, in mono with 20 ms frames, which gives a unified protocol a start. The rest differs:
+Both use Opus, in mono with 20 ms frames, and version 3 keeps that. The rest differs between versions 1 and 2:
 
 | | Oxide | Beta Evolutions |
 |---|---|---|

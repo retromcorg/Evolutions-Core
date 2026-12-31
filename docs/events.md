@@ -354,27 +354,32 @@ Use this cape URL for a player.
 
 ### VOIP_OFFER
 
-Where the voice relay is and the code to authenticate with.
+Where the voice relay is and how to authenticate to it.
 
 - Direction: server to client
 - Feature: `core:voip`
 
 | Field | Type | Notes |
 |---|---|---|
-| `sender` | UUID string |  |
-| `code` | string | Authenticates the client to the relay. |
+| `sender` | UUID string | The player. Not in version 3. |
+| `code` | string | Authenticates the client to the relay. Not in version 3. |
 | `voipIP` | string |  |
 | `compatabilityVersion` | integer | Which voice protocol the relay speaks, see below. The key is misspelt and frozen. |
 | `voipPort` | integer |  |
+| `token` | string | Version 3 only: 16 bytes in base64 that authenticate the client to the relay. Never log it. |
+| `maxBitrate` | integer | Version 3 only, optional: the most bits per second to send per stream. |
+| `keepaliveMs` | integer | Version 3 only, optional: how often to ping the relay. 5000 if left out. |
+| `timeoutMs` | integer | Version 3 only, optional: how long to wait before giving up on the relay. 15000 if left out. |
 
 | Version | Voice protocol | Used by |
 |---|---|---|
 | 1 | Beta Evolutions: UDP | Beta Evolutions |
 | 2 | Oxide: TCP | Oxide, from the release that supports Evolutions Core |
+| 3 | [Shared by every client](voip.md): UDP | None yet |
 
 A client ignores an offer with a version it doesn't support, and keeps any voice connection it already has. The versions
-don't work with each other. A server that runs both relays can send one offer for each. A unified voice protocol is
-future work and will get a version of its own.
+don't work with each other. A server that runs more than one relay sends one offer for each version, highest first, and a
+client uses the highest it supports. New clients should implement version 3.
 
 ```json
 {

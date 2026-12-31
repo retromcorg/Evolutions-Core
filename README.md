@@ -45,6 +45,7 @@ A session starts like this:
 | [Events](docs/events.md) | Every event, with its fields and a sample |
 | [Privileges](docs/privileges.md) | What a server can allow a client to do, and adding your own |
 | [Cookies and transfer](docs/cookies-and-transfer.md) | Cookie scopes, lifetimes and limits, and moving players between servers |
+| [Voice](docs/voip.md) | The voice protocol shared by every client: packets, audio, relay rules and test vectors |
 | [Mod channels](docs/mod-channels.md) | Relaying messages between mods on different clients (experimental) |
 | [Adding your own events](docs/adding-your-own-events.md) | A worked example of a feature, event and privilege in your own namespace |
 | [Changing the protocol](docs/changing-the-protocol.md) | Compatibility rules, name shapes, limits and frozen quirks |
@@ -78,6 +79,7 @@ Everything lives under `org.retromc.evolutions.core`.
 | `cookies` | `CookieScope`, `CookieState`, and the key and value limits in `CookieRules` |
 | `modchannels` | The channel ID rule in `ModChannelRules` |
 | `protocol` | Packet 221 and 222 IDs and wire codecs, login connection type bytes, the feature list (`Features`) and the rule for who gets which event (`FeatureGate`) |
+| `voip.v3` | The packets of voice protocol version 3 (`VoipPacketCodec`) and the header of an Opus packet (`OpusToc`) |
 | `utils` | `SemVer` (version comparison) and `TagColor` (nametag colours) |
 
 What stays out: anything that touches Minecraft, Bukkit or Poseidon classes. Each client and server keeps its own packet classes

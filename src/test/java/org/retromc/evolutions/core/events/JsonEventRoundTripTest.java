@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -60,6 +61,7 @@ public class JsonEventRoundTripTest {
         events.add(new AchievementRemoveEvent("3"));
         events.add(SoundFromURLEvent.positionalMusic("https://example.com/a.ogg", 0.5F, 1.5F, 1.0, 64.0, -3.5, true));
         events.add(new VoipOfferEvent(UUID_A, "code", "127.0.0.1", 24454, 1));
+        events.add(VoipOfferEvent.v3("127.0.0.1", 24454, new byte[16], 64000, 5000, 15000));
         events.add(new VoipPartyEvent(new ArrayList<VoipPartyEvent.PartyMember>()));
         events.add(new StaffTeleportEvent(1.5, 64.0, -2.5, 90.0F, 10.0F));
         events.add(new VanishStateEvent(true));
@@ -128,7 +130,8 @@ public class JsonEventRoundTripTest {
 
     @Test
     public void samplesCoverEveryEventClassOnce() {
-        // 34 event classes; PlayerTypingEvent appears twice (one sample per direction).
+        // 34 event classes; PlayerTypingEvent appears twice (one sample per direction), and so does
+        // VoipOfferEvent (versions 1 and 3).
         // Adding an event class means adding a sample above and bumping this count.
         Set<Class<?>> classes = new HashSet<>();
         Set<String> types = new HashSet<>();
@@ -168,6 +171,47 @@ public class JsonEventRoundTripTest {
                 "{\"protocol\":1,\"type\":\"HANDSHAKE_INITIATION\",\"data\":{\"playerUuid\":\"nope\"}}");
         assertNotNull(bad);
         assertNull(bad.playerUuid);
+    }
+
+    @Test
+    public void voipOfferVersion1IsUnchangedByVersion3() {
+        assertEquals("{\"protocol\":1,\"type\":\"VOIP_OFFER\",\"data\":{\"sender\":\"" + UUID_A + "\",\"code\":\"code\","
+                        + "\"voipIP\":\"127.0.0.1\",\"compatabilityVersion\":1,\"voipPort\":24454}}",
+                JsonEventRegistry.encode(new VoipOfferEvent(UUID_A, "code", "127.0.0.1", 24454, 1)));
+    }
+
+    @Test
+    public void voipOfferVersion3CarriesTheTokenAndLimits() {
+        byte[] token = new byte[16];
+        token[0] = 42;
+        VoipOfferEvent offer = (VoipOfferEvent) JsonEventRegistry.decode(JsonEventRegistry.encode(
+                VoipOfferEvent.v3("voice.example.com", 24454, token, 64000, 1000, 9000)));
+        assertEquals(VoipOfferEvent.VERSION_UNIFIED, offer.getCompatabilityVersion());
+        assertEquals("voice.example.com", offer.getVoipIP());
+        assertEquals(24454, offer.getVoipPort());
+        assertArrayEquals(token, offer.getToken());
+        assertEquals(64000, offer.getMaxBitrate());
+        assertEquals(1000, offer.getKeepaliveMs());
+        assertEquals(9000, offer.getTimeoutMs());
+        assertNull(offer.getCode());
+        assertNull(offer.getSender());
+    }
+
+    @Test
+    public void malformedVoipOfferFieldsReadAsMissing() {
+        String[] numbers = {"null", "{}", "[]", "\"5\"", "true", "0", "-1", "1.5", "1e20"};
+        String[] tokens = {"null", "{}", "[]", "\"\"", "7", "\"AAAA\"", "\"%%%\""};
+        for (int i = 0; i < numbers.length; i++) {
+            String number = numbers[i];
+            VoipOfferEvent offer = (VoipOfferEvent) JsonEventRegistry.decode(
+                    "{\"protocol\":1,\"type\":\"VOIP_OFFER\",\"data\":{\"compatabilityVersion\":3,\"token\":" + tokens[i % tokens.length]
+                            + ",\"maxBitrate\":" + number + ",\"keepaliveMs\":" + number + ",\"timeoutMs\":" + number + "}}");
+            assertNotNull(number, offer);
+            assertNull(offer.getToken());
+            assertEquals(number, 0, offer.getMaxBitrate());
+            assertEquals(number, 5000, offer.getKeepaliveMs());
+            assertEquals(number, 15000, offer.getTimeoutMs());
+        }
     }
 
     @Test

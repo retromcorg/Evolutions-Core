@@ -15,8 +15,10 @@ Ignore event types, fields and privileges you don't know. If no `HANDSHAKE_INITI
 support the protocol, so carry on as a plain client. Do the same if nothing follows your response: servers on core 1.0.x
 only accept Beta Evolutions.
 
-Three features rely on parts that aren't documented here yet: the voice relay behind `core:voip`, the evidence upload
-behind `core:lmbd`, and the server command that starts a `core:logblock` lookup.
+For voice, implement [version 3](voip.md). Versions 1 and 2 aren't documented here.
+
+Two features rely on parts that aren't documented here yet: the evidence upload behind `core:lmbd`, and the server
+command that starts a `core:logblock` lookup.
 
 ## A minimal handshake response
 
