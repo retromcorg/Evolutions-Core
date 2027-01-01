@@ -37,9 +37,9 @@ public enum ClientPrivilege {
     // All player privileges (all enabled by default)
     PLAYER_LIST("Player Tab List", false, "Allows viewing the list of players online.", "evolutions.client.player_list"),
     PLAYER_LIST_COUNTRY("Player List Countries", false, "Allows viewing country flags on the tab list.", "evolutions.client.player_list.country"),
-    VOIP_CONNECT("VOIP Connect", false, "Allows connecting to the VOIP relay. This requires ECC2-RMC.", "evolutions.client.voip.connect"),
-    VOIP_TALK("VOIP Talk", false, "Allows transmitting voice audio. This requires ECC2-RMC.", "evolutions.client.voip.talk"),
-    VOIP_DJ("VOIP DJ", false, "Allows broadcasting an audio file over VOIP. This requires ECC2-RMC.", "evolutions.client.voip.dj"),
+    VOIP_CONNECT("VOIP Connect", false, "Allows connecting to the VOIP relay.", "evolutions.client.voip.connect"),
+    VOIP_TALK("VOIP Talk", false, "Allows transmitting voice audio.", "evolutions.client.voip.talk"),
+    VOIP_DJ("VOIP DJ", false, "Allows broadcasting an audio file over VOIP.", "evolutions.client.voip.dj"),
     QUICK_MINE("Quick Mine", true, "Allows faster mining by skipping the 'block hit delay'.", "evolutions.client.quick_mine"),
     PAINTING_SELECTOR("Painting Selector", false, "Allows choosing which painting is placed instead of a random one.", "evolutions.client.painting_selector"),
 
